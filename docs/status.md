@@ -19,13 +19,21 @@ Last updated: end of the first overnight session.
 | M3 | Stage 1 gate | **Logic verified**, gate needs hardware | 18 native tests (each Stage 1 rule is mutation-checked). Speech false-positive replay: 0 candidates on 24 held-out TTS files. The real gate is a day of wear. |
 | M4 | Classifier | Needs data | `m4_collect` saves on-wrist clips to SD. Plan: [m4-classifier.md](m4-classifier.md). Build it only if M3's false-positive count says so. |
 | M5 | Motion veto + pattern | **Logic verified**, gate needs hardware | Native tests: knock-with-impact vetoed, far impact ignored, 3 snaps trigger, 2 or slow ones don't, trigger < 500 ms after 3rd snap. `m5_pattern` builds. |
-| M6 | Backend full chain | **Pipe verified**, brain needs key | Contract curl run here: real WAV in, local Whisper, local Kokoro, valid 16 kHz WAV out, 1.7 s for the voice stages (echo brain). 35 backend tests. Gate needs `ANTHROPIC_API_KEY`. |
+| M6 | Backend full chain | **Pipe verified**, brain needs key | Contract curl run here: real WAV in, local Whisper, local Kokoro, valid 16 kHz WAV out, 1.7 s for the voice stages (echo brain). 35 backend tests. Also exercised by the end-to-end simulation below. Gate needs `ANTHROPIC_API_KEY`. |
 | M7 | Calendar tool | **Logic verified**, gate needs key | Fixture calendar + tool loop tested with a scripted fake Claude. `scripts/eval_calendar.py` is the gate (10 questions, about $0.10–0.30 per run on Opus 5.5). Real Google Calendar needs `scripts/google_oauth.py` on your laptop. |
 | M8 | Device talks to backend | Needs hardware | `m8_net` builds. TLS validates against ISRG and GTS roots (covers Cloudflare Tunnel and ngrok). WAV bytes cross-checked in tests. |
 | M9 | Audio out | Needs hardware + amp | `m9_play`: chime, then a real spoken error from the backend (no speech needed). |
 | M10 | Full chain = **v1** | Needs all of the above | `jarvis` env (`src/main.cpp`). |
 | M11 | Memory | Logic verified, gate needs key | `remember` tool + JSON store; a test shows a remembered fact reaches the next request's system prompt. |
 | M12 | Wearable + battery | Needs hardware | Nothing to build in software yet. |
+
+## End-to-end simulation (everything except mic, speaker and Claude)
+
+`backend/scripts/make_scenario.py` builds a 9 s scenario: room noise, nearby chatter, three snaps,
+a spoken question. `firmware/tools/replay --simulate` runs the **firmware's** detector and
+endpointer over it and writes the WAV the device would upload. Result: chatter ignored (11
+onsets rejected), trigger 90 ms after the 3rd snap, 2.4 s recording of exactly the question. The
+backend (echo brain) transcribed it word for word: *"What's on my calendar tomorrow?"*, 1.6 s for STT + TTS.
 
 ## v1 success conditions
 
