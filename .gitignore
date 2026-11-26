@@ -15,6 +15,7 @@ firmware/.pio/
 
 # local audio
 *.wav
+!firmware/test/fixtures/*.wav
 !backend/tests/fixtures/*.wav
 headers.txt
 
