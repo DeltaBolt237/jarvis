@@ -16,7 +16,7 @@ Last updated: end of the first overnight session.
 | M0 | Toolchain + mic proven | **Needs hardware** | Toolchain verified: all 10 device envs build on `espressif32@8.0.0` / core 3.3.12. Mic unproven. Run `m0_blink`, then **Seeed's own example**, then `m0_mic`. See [m0-mic-diagnostics.md](m0-mic-diagnostics.md). |
 | M1 | Record and listen | Needs hardware | `m1_record` + `tools/serial_wav.py`. The WAV format is verified both ways (see below). |
 | M2 | Knob and LED | Needs hardware | `m2_knob` builds. |
-| M3 | Stage 1 gate | **Logic verified**, gate needs hardware | 18 native tests (each Stage 1 rule is mutation-checked). Speech false-positive replay: 0 candidates on 24 held-out TTS files. The real gate is a day of wear. |
+| M3 | Stage 1 gate | **Logic verified**, gate needs hardware | 32 native tests (detector, endpointer, WAV); every Stage 1 rule is mutation-checked. `tools/sweep`: 99.5–100% trigger rate across snap loudness, decay ≤ 12 ms and room noise ≤ 1500. Speech false-positive replay: 0 candidates on 24 held-out TTS files. The real gate is a day of wear. |
 | M4 | Classifier | Needs data | `m4_collect` saves on-wrist clips to SD. Plan: [m4-classifier.md](m4-classifier.md). Build it only if M3's false-positive count says so. |
 | M5 | Motion veto + pattern | **Logic verified**, gate needs hardware | Native tests: knock-with-impact vetoed, far impact ignored, 3 snaps trigger, 2 or slow ones don't, trigger < 500 ms after 3rd snap. `m5_pattern` builds. |
 | M6 | Backend full chain | **Pipe verified**, brain needs key | Contract curl run here: real WAV in, local Whisper, local Kokoro, valid 16 kHz WAV out, 1.7 s for the voice stages (echo brain). 35 backend tests. Also exercised by the end-to-end simulation below. Gate needs `ANTHROPIC_API_KEY`. |
@@ -48,10 +48,16 @@ backend (echo brain) transcribed it word for word: *"What's on my calendar tomor
 | No audio leaves before trigger | By construction: `net::ask()` is reachable only from `handle_trigger()` (src/main.cpp). Still to do: code review + idle network capture. |
 | ≥ 8 h on battery | Needs hardware (M12). |
 
+## Recording endpointing
+
+`lib/snapcore/endpoint.*`, 7 native tests. TTS replay: a 0.9 s thinking pause after a short lead-in is kept; the cost is that short questions end 0.6 s later.
+
 ## Re-run everything that can run without hardware or money
 
 ```bash
 cd backend && .venv/bin/python -m pytest -q          # contract, brain loop, tools, audio
 cd firmware && pio test -e native                    # detector + WAV format
-cd firmware && make -C tools replay && tools/replay --gate-only your_recordings/*.wav
+cd firmware && make -C tools replay sweep && tools/sweep
+tools/replay --gate-only your_recordings/*.wav      # false positives on real audio
+tools/replay --endpoint your_questions/*.wav       # where recording would stop
 ```
