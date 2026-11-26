@@ -1,2 +1,3 @@
-replay: replay.cpp ../lib/snapcore/snapcore.cpp ../lib/snapcore/snapcore.h
-	$(CXX) -std=c++17 -O2 -Wall -o $@ replay.cpp ../lib/snapcore/snapcore.cpp
+SRC = ../lib/snapcore/snapcore.cpp ../lib/snapcore/endpoint.cpp
+replay: replay.cpp $(SRC) ../lib/snapcore/*.h
+	$(CXX) -std=c++17 -O2 -Wall -o $@ replay.cpp $(SRC)

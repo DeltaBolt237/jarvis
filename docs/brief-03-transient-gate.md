@@ -84,6 +84,21 @@ noise floor."
 - **When a test fails, ask which assumption it broke** (here: "the floor only tracks the room"),
   not just which line to change.
 
+## Addendum: endpointing (when has the user stopped talking?)
+
+Same method, same kind of finding. The end-of-speech logic moved into `lib/snapcore/endpoint.*`
+(pure C++, 7 native tests). Two things the tests found:
+- **A snap's tail looks like speech for 30 ms.** A 3-frame onset rule let one click count as "the user
+  started talking", so it's now 6 frames (60 ms; a syllable lasts 100+ ms).
+- **A flat 1.0 s silence limit cut off "Remind me, [0.9 s] what time is my dentist?"** (TTS replay).
+  The fix is adaptive: utterances under 1.2 s of speech wait 1.6 s, longer ones 1.0 s. *Cost, measured:*
+  short questions like "Is it going to rain?" now end 0.6 s later. *Rejected:* a flat 1.6 s, which
+  adds 0.6 s to every question.
+
+Lexicon: **endpointing** = deciding the utterance is over. *Confused with* **VAD** (voice
+activity detection), which classifies each frame as speech or not. Endpointing is the
+*policy* built on top of VAD's per-frame answers.
+
 ## Honest edges (not learned yet)
 
 - None of this has heard a real wrist microphone. Real snaps, sleeves, and keyboards will move the

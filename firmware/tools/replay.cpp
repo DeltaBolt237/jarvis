@@ -12,6 +12,7 @@
 
 #include <vector>
 
+#include "../lib/snapcore/endpoint.h"
 #include "../lib/snapcore/snapcore.h"
 
 static bool load_wav(const char* path, std::vector<int16_t>& out) {
@@ -47,15 +48,32 @@ static bool load_wav(const char* path, std::vector<int16_t>& out) {
 }
 
 int main(int argc, char** argv) {
-  bool gate_only = false, quiet = false;
+  bool gate_only = false, quiet = false, endpoint = false;
   int files = 0;
   unsigned long tot_c = 0, tot_s = 0, tot_t = 0;
   double tot_sec = 0;
   for (int a = 1; a < argc; ++a) {
     if (!strcmp(argv[a], "--gate-only")) { gate_only = true; continue; }
     if (!strcmp(argv[a], "-q")) { quiet = true; continue; }
+    if (!strcmp(argv[a], "--endpoint")) { endpoint = true; continue; }
     std::vector<int16_t> x;
     if (!load_wav(argv[a], x)) { fprintf(stderr, "skip %s\n", argv[a]); continue; }
+    if (endpoint) {
+      // Treat the file as a post-trigger recording starting at t=0. Floor:
+      // the room level a gate would have learned (here: a quiet-room default).
+      snap::Endpointer ep(7500);
+      uint32_t el = 0;
+      const char* why = "ran out of audio";
+      for (size_t i = 0; i + 160 <= x.size(); i += 160) {
+        el = (uint32_t)((i + 160) / 16);
+        auto st = ep.feed(snap::TransientGate::frame_energy(&x[i], 160), el);
+        if (st == snap::Endpointer::State::Done) { why = "end of speech"; break; }
+        if (st == snap::Endpointer::State::NoSpeech) { why = "NO SPEECH"; break; }
+      }
+      printf("%s: %.1fs  stopped at %.2fs (%s), would send %.2fs\n", argv[a], x.size() / 16000.0, el / 1000.0, why,
+             ep.trim_ms() / 1000.0);
+      continue;
+    }
     snap::Detector d;
     d.set_motion_enabled(false);  // no accelerometer data in a WAV
     const int F = d.gate().config().frame_samples;
