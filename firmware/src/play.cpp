@@ -28,7 +28,11 @@ void pcm(const int16_t* s, size_t n, float volume) {
   if (!ok_) return;
   // Gain staging: software volume scales samples before the amp. The amp's own
   // gain is fixed by its GAIN pin (9 dB default) — set that once in hardware.
-  const float g = volume < 0 ? 0 : (volume > 1 ? 1 : volume);
+  // Never fully silent: an unwired/floating knob reads ~0 and "no sound" would
+  // send you debugging the amp. Range is MIN_VOLUME..1.
+  constexpr float MIN_VOLUME = 0.15f;
+  const float v = volume < 0 ? 0 : (volume > 1 ? 1 : volume);
+  const float g = MIN_VOLUME + (1 - MIN_VOLUME) * v;
   int16_t chunk[256];
   for (size_t i = 0; i < n;) {
     size_t m = min((size_t)256, n - i);

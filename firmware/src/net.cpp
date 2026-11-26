@@ -86,7 +86,10 @@ bool ask(const uint8_t* wav, size_t len, Reply* out) {
   NetworkClient* s = http.getStreamPtr();
   size_t got = 0;
   uint32_t last = millis();
-  while (http.connected() && (expected < 0 || got < (size_t)expected) && got < REPLY_MAX_BYTES) {
+  // Keep reading while bytes are buffered even if the server already closed the
+  // connection — otherwise a fast close truncates the end of the answer.
+  while ((http.connected() || s->available()) && (expected < 0 || got < (size_t)expected) &&
+         got < REPLY_MAX_BYTES) {
     size_t avail = s->available();
     if (avail) {
       got += s->readBytes(reply_buf + got, min(avail, (size_t)(REPLY_MAX_BYTES - got)));

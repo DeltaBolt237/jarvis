@@ -85,4 +85,8 @@ largest Whisper alone would use the whole budget."
 
 - No real Claude call has been made yet, so the system prompt and tool descriptions are untested
   against the model. The 10-question eval is the first real measure.
+- Whisper hallucination on non-speech ("Thank you." from noise) is a known risk. Synthetic silence,
+  room noise, fan noise, breath and keyboard clicks all transcribed to `''`, **with and without**
+  `vad_filter`, so these tests don't show the VAD filter is what protects us. It stays on (it also trims
+  silence, which is faster), but its protective value is unverified until real wrist audio is tried.
 - Latency numbers are from a cloud CPU, not your laptop, and don't include WiFi or the tunnel.
