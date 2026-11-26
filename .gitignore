@@ -1,0 +1,22 @@
+# secrets — never committed
+.env
+backend/.env
+firmware/src/secrets.h
+backend/data/google_token.json
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# platformio
+firmware/.pio/
+
+# local audio
+*.wav
+!backend/tests/fixtures/*.wav
+headers.txt
+
+# model weights: downloaded by backend/scripts/fetch_models.sh, never committed
+backend/models/

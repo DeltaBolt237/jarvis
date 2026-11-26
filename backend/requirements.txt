@@ -1,0 +1,26 @@
+# Web layer: FastAPI gives typed request handling and a test client for free.
+fastapi==0.118.0
+uvicorn[standard]==0.37.0
+
+# The ONLY paid dependency. Used by exactly one module: brain.py.
+anthropic>=2.14.0
+
+# Free, local voice (no API, no key, no billing). Measured in scripts/bench_voice.py.
+faster-whisper==1.2.1   # OpenAI's open-weight Whisper, CTranslate2 int8 on CPU
+kokoro-onnx>=0.4        # Kokoro-82M TTS (Apache-2.0), best free quality
+piper-tts==1.8.0        # Piper TTS, ~10x faster fallback (TTS_ENGINE=piper)
+
+# Google Calendar is called directly over HTTPS (see tools/calendar.py),
+# so httpx is all we need instead of the heavyweight google-api-python-client.
+httpx>=0.27
+
+# Kokoro outputs 24 kHz, Piper 22.05 kHz; the contract says 16 kHz. resample_poly does a
+# proper anti-aliased 3:2 conversion. (Rejected: naive every-3rd-sample
+# decimation, which aliases high frequencies into audible hiss.)
+numpy>=2.0
+scipy>=1.14
+
+python-dotenv>=1.0
+
+# tests
+pytest>=8.0

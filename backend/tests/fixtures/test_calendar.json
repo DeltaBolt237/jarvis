@@ -1,0 +1,23 @@
+{
+  "_comment": "The 'known test calendar' for the M7 gate. Week of Mon 2026-11-30, America/Los_Angeles. The eval pins 'now' to Tue 2026-12-01 08:00 so answers are deterministic.",
+  "items": [
+    {"summary": "Team standup", "start": {"dateTime": "2026-11-30T09:30:00-08:00"}, "end": {"dateTime": "2026-11-30T09:45:00-08:00"}},
+    {"summary": "Lunch with Priya", "location": "Tartine", "start": {"dateTime": "2026-11-30T12:30:00-08:00"}, "end": {"dateTime": "2026-11-30T13:30:00-08:00"}},
+
+    {"summary": "Team standup", "start": {"dateTime": "2026-12-01T09:30:00-08:00"}, "end": {"dateTime": "2026-12-01T09:45:00-08:00"}},
+    {"summary": "Dentist", "location": "Mission Dental", "start": {"dateTime": "2026-12-01T14:30:00-08:00"}, "end": {"dateTime": "2026-12-01T15:30:00-08:00"}},
+    {"summary": "Call with Dana", "start": {"dateTime": "2026-12-01T16:00:00-08:00"}, "end": {"dateTime": "2026-12-01T16:30:00-08:00"}},
+
+    {"summary": "Team standup", "start": {"dateTime": "2026-12-02T09:30:00-08:00"}, "end": {"dateTime": "2026-12-02T09:45:00-08:00"}},
+    {"summary": "Design review", "start": {"dateTime": "2026-12-02T11:00:00-08:00"}, "end": {"dateTime": "2026-12-02T12:00:00-08:00"}},
+    {"summary": "Gym", "start": {"dateTime": "2026-12-02T18:00:00-08:00"}, "end": {"dateTime": "2026-12-02T19:00:00-08:00"}},
+
+    {"summary": "Team standup", "start": {"dateTime": "2026-12-03T09:30:00-08:00"}, "end": {"dateTime": "2026-12-03T09:45:00-08:00"}},
+    {"summary": "Flight to Seattle", "location": "SFO", "start": {"dateTime": "2026-12-03T17:15:00-08:00"}, "end": {"dateTime": "2026-12-03T19:20:00-08:00"}},
+
+    {"summary": "Mom's birthday", "start": {"date": "2026-12-04"}, "end": {"date": "2026-12-05"}},
+    {"summary": "Offsite planning", "start": {"dateTime": "2026-12-04T10:00:00-08:00"}, "end": {"dateTime": "2026-12-04T12:00:00-08:00"}},
+
+    {"summary": "Hike with Sam", "location": "Mount Tam", "start": {"dateTime": "2026-12-05T08:00:00-08:00"}, "end": {"dateTime": "2026-12-05T11:00:00-08:00"}}
+  ]
+}
