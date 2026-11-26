@@ -1,0 +1,88 @@
+// Run the EXACT firmware detector (lib/snapcore) over WAV files on the laptop.
+//
+// Use it to tune thresholds against real recordings instead of re-flashing:
+//   make -C tools replay
+//   tools/replay day_on_wrist.wav            # prints every candidate/snap/trigger
+//   tools/replay --gate-only speech/*.wav    # M3: count Stage 1 false positives
+//
+// Input: 16 kHz, 16-bit, mono WAV (what M1 records and the backend receives).
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <vector>
+
+#include "../lib/snapcore/snapcore.h"
+
+static bool load_wav(const char* path, std::vector<int16_t>& out) {
+  FILE* f = fopen(path, "rb");
+  if (!f) return false;
+  std::vector<uint8_t> b;
+  uint8_t tmp[65536];
+  size_t n;
+  while ((n = fread(tmp, 1, sizeof(tmp), f)) > 0) b.insert(b.end(), tmp, tmp + n);
+  fclose(f);
+  if (b.size() < 44 || memcmp(&b[0], "RIFF", 4) || memcmp(&b[8], "WAVE", 4)) return false;
+  size_t p = 12;
+  unsigned rate = 0, ch = 0, bits = 0;
+  while (p + 8 <= b.size()) {
+    uint32_t sz = b[p + 4] | b[p + 5] << 8 | b[p + 6] << 16 | (uint32_t)b[p + 7] << 24;
+    if (!memcmp(&b[p], "fmt ", 4)) {
+      ch = b[p + 10] | b[p + 11] << 8;
+      rate = b[p + 12] | b[p + 13] << 8 | b[p + 14] << 16 | (uint32_t)b[p + 15] << 24;
+      bits = b[p + 22] | b[p + 23] << 8;
+    } else if (!memcmp(&b[p], "data", 4)) {
+      if (rate != 16000 || ch != 1 || bits != 16) {
+        fprintf(stderr, "%s: need 16 kHz mono 16-bit, got %u Hz %u ch %u bit\n", path, rate, ch, bits);
+        return false;
+      }
+      size_t avail = b.size() - p - 8, len = sz < avail ? sz : avail;
+      out.resize(len / 2);
+      memcpy(out.data(), &b[p + 8], (len / 2) * 2);
+      return true;
+    }
+    p += 8 + sz + (sz & 1);
+  }
+  return false;
+}
+
+int main(int argc, char** argv) {
+  bool gate_only = false, quiet = false;
+  int files = 0;
+  unsigned long tot_c = 0, tot_s = 0, tot_t = 0;
+  double tot_sec = 0;
+  for (int a = 1; a < argc; ++a) {
+    if (!strcmp(argv[a], "--gate-only")) { gate_only = true; continue; }
+    if (!strcmp(argv[a], "-q")) { quiet = true; continue; }
+    std::vector<int16_t> x;
+    if (!load_wav(argv[a], x)) { fprintf(stderr, "skip %s\n", argv[a]); continue; }
+    snap::Detector d;
+    d.set_motion_enabled(false);  // no accelerometer data in a WAV
+    const int F = d.gate().config().frame_samples;
+    for (size_t i = 0; i + F <= x.size(); i += F) {
+      uint32_t t = (uint32_t)(i / 16);
+      snap::Event e = d.process_audio(&x[i], t);
+      if (quiet || e == snap::Event::None) continue;
+      const auto& c = d.last_candidate();
+      // Without motion the veto window is skipped, so a candidate is confirmed as
+      // a Snap in the same frame: report the gate's view for both events.
+      if (e == snap::Event::Candidate || e == snap::Event::Snap || e == snap::Event::Trigger)
+        printf("%s  %7.3fs  candidate  ratio=%.1f dur=%dms floor=%.0f\n", argv[a], c.t_ms / 1000.0, c.peak_ratio,
+               c.dur_frames * 10, d.gate().noise_floor());
+      if (!gate_only && e == snap::Event::Trigger)
+        printf("%s  %7.3fs  *** TRIGGER ***\n", argv[a], t / 1000.0);
+    }
+    const auto& s = d.stats();
+    const auto& g = d.gate().stats();
+    double sec = x.size() / 16000.0;
+    printf("%s: %.1fs  candidates=%lu snaps=%lu triggers=%lu | onsets=%lu rejected: rise=%lu dur=%lu pre=%lu post=%lu\n",
+           argv[a], sec, (unsigned long)s.candidates, (unsigned long)s.snaps, (unsigned long)s.triggers,
+           (unsigned long)g.onsets, (unsigned long)g.rej_rise, (unsigned long)g.rej_dur, (unsigned long)g.rej_pre,
+           (unsigned long)g.rej_post);
+    tot_c += s.candidates; tot_s += s.snaps; tot_t += s.triggers; tot_sec += sec; ++files;
+  }
+  if (files > 1)
+    printf("TOTAL %d files, %.1f min: candidates=%lu (%.1f/hour) snaps=%lu triggers=%lu\n", files, tot_sec / 60,
+           tot_c, tot_c * 3600.0 / (tot_sec > 0 ? tot_sec : 1), tot_s, tot_t);
+  return 0;
+}
