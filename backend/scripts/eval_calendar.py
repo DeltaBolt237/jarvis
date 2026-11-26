@@ -3,9 +3,9 @@
 Uses the REAL brain (Claude) with the FIXTURE calendar and a pinned clock
 (Tue 2026-12-01 08:00 America/Los_Angeles), so every answer is checkable.
 
-COSTS MONEY: 10 Claude requests (~2-4 calls each with tool rounds).
-At Opus 5.5 / effort=low that is on the order of $0.10-0.30 per full run;
-with JARVIS_MODEL=claude-haiku-5-5 it is well under a cent.
+COSTS MONEY: 10 questions, ~2 Claude calls each (one tool round).
+Rough estimate: ~5-15 cents per run on Sonnet 5.5 (the default), ~0.5 cents on
+Haiku 5.5 (JARVIS_MODEL=claude-haiku-5-5). Check usage in the Console after the first run.
 
 Run:   CALENDAR_BACKEND=fixture .venv/bin/python scripts/eval_calendar.py
        add --audio to also round-trip each question through local TTS->STT

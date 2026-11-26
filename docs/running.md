@@ -39,14 +39,14 @@ curl -X POST http://localhost:8000/v1/ask \
 `headers.txt` contains `X-Transcript`, `X-Reply-Text`, and a `Server-Timing` line that splits the time into stt/brain/tts.
 Play `reply.wav`. If it answers sensibly, the whole brain works.
 
-### The M7 gate (costs about $0.10–0.30 on Opus 5.5)
+### The M7 gate (roughly 5–15¢ per run on Sonnet 5.5)
 
 ```bash
 CALENDAR_BACKEND=fixture .venv/bin/python scripts/eval_calendar.py          # text in
 CALENDAR_BACKEND=fixture .venv/bin/python scripts/eval_calendar.py --audio  # through local TTS -> STT first
 ```
 
-To compare cost and quality, run it again with `JARVIS_MODEL=claude-haiku-5-5` (about 40× cheaper).
+If Sonnet scores 10/10, run it again with `JARVIS_MODEL=claude-haiku-5-5` (about 20× cheaper, and faster).
 Choose by the score, not by the price alone.
 
 ### Real Google Calendar

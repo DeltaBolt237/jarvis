@@ -23,7 +23,7 @@ def _env(name: str, default: str = "") -> str:
 class Settings:
     device_token: str = field(default_factory=lambda: _env("DEVICE_TOKEN"))
     brain: str = field(default_factory=lambda: _env("BRAIN", "claude"))  # claude | echo (pipe test)
-    model: str = field(default_factory=lambda: _env("JARVIS_MODEL", "claude-opus-5-5"))
+    model: str = field(default_factory=lambda: _env("JARVIS_MODEL", "claude-sonnet-5-5"))
     effort: str = field(default_factory=lambda: _env("JARVIS_EFFORT", "low"))
     stt_model: str = field(default_factory=lambda: _env("STT_MODEL", "small.en"))
     tts_engine: str = field(default_factory=lambda: _env("TTS_ENGINE", "kokoro"))
