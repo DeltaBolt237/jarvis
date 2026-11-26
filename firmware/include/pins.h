@@ -32,4 +32,10 @@ constexpr int PIN_AMP_DIN  = D3;
 constexpr int PIN_AMP_SD   = -1;  // optional shutdown pin; -1 = tied high (always on)
 
 // --- Haptic: coin motor through an NPN/MOSFET driver (never drive it from the pin directly) ---  VERIFY
-constexpr int PIN_HAPTIC = D8;
+// D7 (GPIO44, UART0 RX). Not D8-D10: those are the Sense board's microSD SPI
+// lines (SCK=7 MISO=8 MOSI=9, CS=21). Not D6 (UART0 TX): the ROM bootloader
+// prints on it at power-on, which would buzz the motor on every boot.
+constexpr int PIN_HAPTIC = D7;
+
+// --- microSD on the Sense board (SPI) — used only by the M4 data-collection app ---
+constexpr int PIN_SD_CS = 21;  // shared with the LED! (the known conflict)
