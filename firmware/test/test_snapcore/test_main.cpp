@@ -142,6 +142,29 @@ void test_three_snaps_trigger() {
   TEST_ASSERT_TRUE(r.triggers.at(0) - 1200 < 500);
 }
 
+void test_loud_snaps_in_a_very_quiet_room_trigger() {
+  // Found by tools/sweep: with a floor-relative end threshold, a loud snap's tail
+  // stayed "loud" for > 40 ms in a quiet room and was rejected as too long.
+  auto x = synth::silence(3.0, 50);
+  synth::add_snap(x, 0.5, 28000, 1); synth::add_snap(x, 0.75, 28000, 2); synth::add_snap(x, 1.0, 28000, 3);
+  Detector d;
+  TEST_ASSERT_EQUAL(1, run(x, d).stats.triggers);
+}
+
+void test_a_snaps_tail_is_not_speech_for_the_next_snap() {
+  // Loud snaps with a slower (12 ms) decay, 250 ms apart, in a quiet room: each
+  // tail stays above the release line for several frames. Without erasing those
+  // frames from the pre-window history, snap 2 is rejected as "after speech".
+  auto x = synth::silence(3.0, 50);
+  synth::add_snap(x, 0.5, 28000, 1, 0.012f);
+  synth::add_snap(x, 0.75, 28000, 2, 0.012f);
+  synth::add_snap(x, 1.0, 28000, 3, 0.012f);
+  Detector d;
+  auto r = run(x, d);
+  TEST_ASSERT_EQUAL(0, d.gate().stats().rej_pre);
+  TEST_ASSERT_EQUAL(1, r.stats.triggers);
+}
+
 void test_two_snaps_do_not_trigger() {
   auto x = synth::silence(3.0);
   synth::add_snap(x, 0.5, 14000, 1); synth::add_snap(x, 0.85, 14000, 2);
@@ -223,6 +246,8 @@ int main(int, char**) {
   RUN_TEST(test_floor_adapts_to_loud_room_and_still_hears_snap);
   RUN_TEST(test_faint_snap_in_loud_room_is_ignored);
   RUN_TEST(test_three_snaps_trigger);
+  RUN_TEST(test_loud_snaps_in_a_very_quiet_room_trigger);
+  RUN_TEST(test_a_snaps_tail_is_not_speech_for_the_next_snap);
   RUN_TEST(test_two_snaps_do_not_trigger);
   RUN_TEST(test_slow_snaps_do_not_trigger);
   RUN_TEST(test_pattern_unit_rules);

@@ -26,16 +26,22 @@ bool TransientGate::process(const int16_t* frame, uint32_t t_ms, Candidate* out)
   const float e = frame_energy(frame, cfg_.frame_samples);
   const float trig = fmaxf(floor_ * cfg_.trigger_ratio, cfg_.min_energy);
   const float rel = floor_ * cfg_.release_ratio;
-  const bool loud = e > rel;
   bool fired = false;
 
-  // Post-quiet test for a candidate already through the shape tests: any loud
+  // A short transient's decaying tail is part of the click, not new sound.
+  if (tail_ && e <= rel) tail_ = false;
+  // "loud" for the pre-window history: above release and not a click's tail.
+  bool loud = e > rel && !tail_;
+
+  // Post-quiet test for a candidate already through the shape tests: a loud
   // frame in the next post_quiet_frames means the click was the start of a
-  // syllable ("t" in "take"), not a snap.
+  // syllable ("t" in "take"). Loud is judged against the click's own peak, so a
+  // loud snap's natural tail doesn't count as a vowel.
   if (pending_) {
-    if (loud) {
+    if (e > fmaxf(rel, pend_peak_ * cfg_.end_drop)) {
       pending_ = false;
       ++stats_.rej_post;
+      loud = true;
     } else if (--pending_left_ <= 0) {
       pending_ = false;
       *out = pend_;
@@ -45,7 +51,7 @@ bool TransientGate::process(const int16_t* frame, uint32_t t_ms, Candidate* out)
   }
 
   if (!active_) {
-    if (e > trig) {
+    if (e > trig && !tail_) {
       ++stats_.onsets;
       // Rise-time test: within max_rise_frames before this frame, the signal
       // must have been quiet. A sound that ramps up fails; a snap's crack goes
@@ -54,28 +60,34 @@ bool TransientGate::process(const int16_t* frame, uint32_t t_ms, Candidate* out)
       for (int k = 0; k < cfg_.max_rise_frames && k < 3; ++k) {
         if (prev_energy_[k] < rel) { rise_ok_ = true; break; }
       }
-      // Pre-window test: count loud frames 30..300 ms before onset (skipping the
-      // rise frames). Speech fills this window; an isolated snap leaves it quiet.
+      // Pre-window test: loud frames 30..300 ms before onset (skipping the rise
+      // frames). Speech fills this window; an isolated snap leaves it quiet.
       pre_loud_ = 0;
       for (int k = 3; k < cfg_.pre_window_frames && k < 64; ++k) pre_loud_ += (loud_hist_ >> k) & 1;
       active_ = true;
       dur_ = 1;
       peak_ = e;
       onset_ms_ = t_ms;
-    } else {
-      // Adapt the floor ONLY while quiet. Updating during a transient would let
-      // every snap raise the floor and make the next snap harder to hear.
+    } else if (!tail_) {
+      // Adapt the floor ONLY while quiet (not during a transient or its tail).
       adapt_floor(e, 1.0f);
     }
   } else {
-    if (loud) {
+    if (e > peak_) peak_ = e;
+    if (e > fmaxf(rel, peak_ * cfg_.end_drop)) {
       ++dur_;
-      if (e > peak_) peak_ = e;
       // A "transient" lasting > stuck_frames is really a new noise level (fan,
       // car): let the floor catch up so we don't stay active forever.
       if (dur_ > cfg_.stuck_frames) adapt_floor(e, 4.0f);
     } else {
       active_ = false;
+      if (dur_ <= cfg_.max_dur_frames) {
+        // Short transient: its frames, and its tail until it drops below
+        // release, are one click — not speech. Erase them from the history.
+        loud_hist_ &= ~((1ull << dur_) - 1);
+        tail_ = e > rel;
+        loud = false;
+      }
       if (!rise_ok_) ++stats_.rej_rise;
       else if (dur_ > cfg_.max_dur_frames) ++stats_.rej_dur;
       else if (pre_loud_ > cfg_.pre_max_loud) ++stats_.rej_pre;
@@ -83,6 +95,7 @@ bool TransientGate::process(const int16_t* frame, uint32_t t_ms, Candidate* out)
         pend_.t_ms = onset_ms_;
         pend_.peak_ratio = peak_ / floor_;
         pend_.dur_frames = dur_;
+        pend_peak_ = peak_;
         if (cfg_.post_quiet_frames <= 0) {
           *out = pend_;
           ++stats_.passed;

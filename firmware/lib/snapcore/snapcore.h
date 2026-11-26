@@ -23,7 +23,12 @@ struct GateConfig {
   float trigger_ratio    = 12.0f;   // frame energy must exceed floor * this (~+11 dB)
   float release_ratio    = 4.0f;    // transient ends when energy drops below floor * this (hysteresis)
   int   max_rise_frames  = 2;       // quiet -> loud within this many frames (a snap's crack is instant)
-  int   max_dur_frames   = 4;       // above release for at most ~40 ms (speech/music last longer)
+  int   max_dur_frames   = 4;       // decay must finish within ~40 ms (speech/music last longer)
+  // Duration is measured RELATIVE TO THE PEAK: the transient ends when energy
+  // falls below max(release, peak * end_drop). With a fixed floor-relative end,
+  // louder snaps (or quieter rooms) have longer tails above the line and get
+  // rejected as "too long" — found by tools/sweep (loud snaps triggered 28%).
+  float end_drop         = 0.01f;   // -20 dB below peak
   float min_energy       = 2.0e4f;  // absolute floor (mean square, int16 units) — ignores tiny clicks in silence
   // Noise floor = "the quietest recent level". Asymmetric EMA (a cheap form of
   // minimum-statistics noise estimation): rises slowly so a few hundred ms of
@@ -81,6 +86,8 @@ class TransientGate {
   // a candidate that passed shape tests, waiting out the post-quiet window
   bool  pending_ = false;
   int   pending_left_ = 0;
+  float pend_peak_ = 0;
+  bool  tail_ = false;  // decaying tail of a short transient: not "speech" for the pre-window
   Candidate pend_{};
   GateStats stats_;
 };

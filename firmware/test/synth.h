@@ -36,12 +36,16 @@ inline std::vector<int16_t> silence(float sec, float noise_amp = 150, uint32_t s
 }
 
 // A finger snap: broadband crack, ~1 ms rise, ~8 ms exponential decay.
-inline void add_snap(std::vector<int16_t>& x, float at_sec, float amp = 14000, uint32_t seed = 7) {
+inline void add_snap(std::vector<int16_t>& x, float at_sec, float amp = 14000, uint32_t seed = 7,
+                     float decay_s = 0.008f) {
   Rng r; r.s = seed;
   size_t i0 = (size_t)(at_sec * SR);
-  for (int n = 0; n < SR / 25 && i0 + n < x.size(); ++n) {  // 40 ms tail
+  // Let the tail decay naturally (120 ms). An earlier version cut it at 40 ms —
+  // exactly the detector's max duration — which hid the loud-snap bug from every
+  // unit test (only tools/sweep, with longer tails, found it).
+  for (int n = 0; n < SR * 12 / 100 && i0 + n < x.size(); ++n) {
     float t = n / (float)SR;
-    float env = (t < 0.001f ? t / 0.001f : expf(-(t - 0.001f) / 0.008f));
+    float env = (t < 0.001f ? t / 0.001f : expf(-(t - 0.001f) / decay_s));
     float v = x[i0 + n] + amp * env * r.next();
     x[i0 + n] = (int16_t)fmaxf(-32768.f, fminf(32767.f, v));
   }

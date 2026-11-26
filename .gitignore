@@ -22,3 +22,4 @@ headers.txt
 # model weights: downloaded by backend/scripts/fetch_models.sh, never committed
 backend/models/
 firmware/tools/replay
+firmware/tools/sweep

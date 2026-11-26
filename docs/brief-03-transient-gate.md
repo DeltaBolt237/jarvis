@@ -84,6 +84,33 @@ noise floor."
 - **When a test fails, ask which assumption it broke** (here: "the floor only tracks the room"),
   not just which line to change.
 
+## Addendum: the sensitivity sweep (`tools/sweep`)
+
+Hand-written tests check the cases you thought of. A **sweep** runs thousands of randomized
+trials across each condition and shows where behavior breaks. Ours found a bug no test had:
+
+| Condition | Before | After |
+|---|---|---|
+| Loud snap (amp 28000) | **28%** | 100% |
+| Very quiet room (noise 50) | **5%** | 100% |
+| Slightly slower decay (12 ms) | **0%** | 99.5% |
+
+**One root cause, three symptoms.** "Duration" was time above a fixed multiple of the *noise floor*,
+so a louder snap or a quieter room left the exponential tail above the line longer, and a normal snap
+was rejected as "too long". The fix measures duration **relative to the sound's own peak** (time to
+fall 20 dB, like an acoustic decay measurement). Two follow-on fixes were needed so the change
+didn't break the isolation tests: post-quiet judges "loud" against the click's peak, and a click's
+decaying tail is erased from the pre-window history so it can't count as speech for the next snap.
+
+**Why the unit tests never saw it:** the synthetic-snap generator truncated every snap at exactly
+40 ms, the duration limit itself. The test fixture made the bug structurally invisible. Then the sweep
+had the same blind spot (50 ms tails) for the tail-erasure case. *Lesson:* **your test data generator is
+code too, and its simplifications are assumptions.** Ask what your fixtures can't produce.
+
+What remains below 9/10 is by design or physics: decays ≥ 18 ms (clap-like; the duration rule),
+very loud rooms (a signal-to-noise limit), and spacings outside 100–600 ms (the pattern window;
+tune to your real cadence).
+
 ## Addendum: endpointing (when has the user stopped talking?)
 
 Same method, same kind of finding. The end-of-speech logic moved into `lib/snapcore/endpoint.*`
